@@ -478,6 +478,7 @@ function hasWelcomeZeusRewardClaimed() {
 
 function renderLobbyMailbox() {
   if (!lobbyMailboxList) return;
+  window.ShopAPI?.createDueMonthlySubscriptionMails?.();
   const claimed = hasWelcomeZeusRewardClaimed();
   lobbyMailboxList.innerHTML = `
     <article class="lobby-mail-item${claimed ? " is-claimed" : ""}">
@@ -492,6 +493,79 @@ function renderLobbyMailbox() {
   `;
   const claimBtn = document.getElementById("welcomeZeusClaimBtn");
   if (claimBtn && !claimed) claimBtn.addEventListener("click", claimWelcomeZeusReward);
+  getVisibleMailboxItems().forEach((mail) => {
+    lobbyMailboxList.appendChild(createMailboxRewardElement(mail));
+  });
+}
+
+function getVisibleMailboxItems() {
+  const mailbox = Array.isArray(playerProgress?.mailbox) ? playerProgress.mailbox : [];
+  return mailbox
+    .filter((mail) => mail && typeof mail === "object")
+    .sort((a, b) => String(b.createdDate || "").localeCompare(String(a.createdDate || "")));
+}
+
+function formatMailboxRewardSummary(rewards = {}) {
+  const labels = {
+    gold: "\uace8\ub4dc",
+    diamonds: "\ub2e4\uc774\uc544",
+    summonTickets: "\uac15\ub9bc\uad8c",
+    commonEssence: "\uacf5\ud1b5 \uc2e0\uc758 \uc815\uc218",
+    soldierFragments: "\ubcd1\uc0ac \uc815\uc218",
+  };
+  return Object.entries(labels)
+    .filter(([key]) => Number(rewards[key]) > 0)
+    .map(([key, label]) => `${label} x${Number(rewards[key]).toLocaleString("ko-KR")}`)
+    .join(", ");
+}
+
+function createMailboxRewardElement(mail) {
+  const item = document.createElement("article");
+  item.className = `lobby-mail-item${mail.claimed ? " is-claimed" : ""}`;
+
+  const image = document.createElement("img");
+  image.src = mail.image || "assets/icons/monthly_1.png";
+  image.alt = "";
+  image.draggable = false;
+
+  const content = document.createElement("div");
+  const title = document.createElement("strong");
+  title.textContent = mail.title || "\uc6b0\ud3b8 \ubcf4\uc0c1";
+  const summary = document.createElement("span");
+  summary.textContent = formatMailboxRewardSummary(mail.rewards) || "\ubcf4\uc0c1";
+  const body = document.createElement("p");
+  body.textContent = mail.claimed ? "\uc774\ubbf8 \uc218\ub839\ud55c \uc6b0\ud3b8\uc785\ub2c8\ub2e4." : (mail.body || "\ubcf4\uc0c1\uc774 \ub3c4\ucc29\ud588\uc2b5\ub2c8\ub2e4.");
+  content.append(title, summary, body);
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = mail.claimed ? "\uc218\ub839\uc644\ub8cc" : "\ubc1b\uae30";
+  button.disabled = Boolean(mail.claimed);
+  if (!mail.claimed) {
+    button.addEventListener("click", () => claimMailboxReward(mail.id));
+  }
+
+  item.append(image, content, button);
+  return item;
+}
+
+function claimMailboxReward(mailId) {
+  const mailbox = Array.isArray(playerProgress?.mailbox) ? playerProgress.mailbox : [];
+  const mail = mailbox.find((item) => item?.id === mailId);
+  if (!mail || mail.claimed) {
+    renderLobbyMailbox();
+    return;
+  }
+
+  grantPlayerRewards(mail.rewards || {});
+  mail.claimed = true;
+  mail.claimedDate = typeof getLocalDateKey === "function" ? getLocalDateKey() : new Date().toISOString().slice(0, 10);
+  saveProgress();
+
+  if (typeof updateLobbyTopBar === "function") updateLobbyTopBar();
+  if (window.GameAudio) window.GameAudio.playRewardGetSfx();
+  renderLobbyMailbox();
+  showLobbyMenuNotice("\uc6b0\ud3b8 \ubcf4\uc0c1\uc744 \uc218\ub839\ud588\uc2b5\ub2c8\ub2e4.");
 }
 
 function showLobbyMailbox() {
@@ -528,7 +602,7 @@ function claimWelcomeZeusReward() {
   if (typeof updateLobbyTopBar === "function") updateLobbyTopBar();
   if (window.GameAudio) window.GameAudio.playRewardGetSfx();
   renderLobbyMailbox();
-  showLobbyMenuNotice("제우스를 수령했습니다");
+  showLobbyMenuNotice("\uc81c\uc6b0\uc2a4\ub97c \uc218\ub839\ud588\uc2b5\ub2c8\ub2e4");
 }
 
 function updateLobbySettingsControls() {

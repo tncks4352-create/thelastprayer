@@ -52,6 +52,12 @@ function normalizePlayerData(savedData = {}) {
       }
       : { introduced: false, claimed: false },
     entitlements: savedData.entitlements && typeof savedData.entitlements === "object" ? { ...savedData.entitlements } : {},
+    monthlySubscriptions: savedData.monthlySubscriptions && typeof savedData.monthlySubscriptions === "object"
+      ? { ...savedData.monthlySubscriptions }
+      : {},
+    mailbox: Array.isArray(savedData.mailbox)
+      ? savedData.mailbox.filter((mail) => mail && typeof mail === "object").map((mail) => ({ ...mail }))
+      : [],
     unitGrowth: savedData.unitGrowth && typeof savedData.unitGrowth === "object" ? { ...savedData.unitGrowth } : {},
     stageMissionStars,
   };

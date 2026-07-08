@@ -387,8 +387,24 @@ const SHOP_PURCHASE_RULES = {
     firstPurchaseBonus: { diamonds: 500 },
     firstPurchaseEntitlement: "packageLegacyFirstPurchaseBonus",
   },
-  "monthly-gods-contract": { rewards: { diamonds: 500 } },
-  "monthly-olympus-contract": { rewards: { diamonds: 3000 } },
+  "monthly-gods-contract": {
+    rewards: { diamonds: 500 },
+    monthly: true,
+    durationDays: 30,
+    dailyRewards: { diamonds: 50, commonEssence: 1 },
+    mailTitle: "\uc2e0\ub4e4\uc758 \uacc4\uc57d \uc77c\uc77c \ubcf4\uc0c1",
+    mailBody: "\uc6d4\uc815\uc561 \uae30\uac04 \ubcf4\uc0c1\uc774 \ub3c4\ucc29\ud588\uc2b5\ub2c8\ub2e4.",
+    mailImage: "assets/icons/monthly_1.png",
+  },
+  "monthly-olympus-contract": {
+    rewards: { diamonds: 3000 },
+    monthly: true,
+    durationDays: 30,
+    dailyRewards: { diamonds: 100, commonEssence: 3, gold: 10000 },
+    mailTitle: "\uc62c\ub9bc\ud478\uc2a4 \uacc4\uc57d \uc77c\uc77c \ubcf4\uc0c1",
+    mailBody: "\uc6d4\uc815\uc561 \uae30\uac04 \ubcf4\uc0c1\uc774 \ub3c4\ucc29\ud588\uc2b5\ub2c8\ub2e4.",
+    mailImage: "assets/icons/monthly_2.png",
+  },
   "diamond-pouch": { rewards: { diamonds: 500 } },
   "diamond-box": { rewards: { diamonds: 1100 } },
   "diamond-vault": { rewards: { diamonds: 2300 } },
@@ -413,6 +429,8 @@ let selectedShopItem = null;
 let shopSessionBalances = null;
 const shopSessionDailyPurchases = {};
 const shopSessionFirstPurchaseBonuses = {};
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 const SHOP_ASSET_PATHS = {
   categoryNormal: [
@@ -587,6 +605,7 @@ function showShop() {
   }
 
   resetShopSessionState();
+  createDueMonthlySubscriptionMails();
   updateShopWallet();
   renderShopUI();
   bindShopPurchasePopup();
@@ -763,6 +782,113 @@ function isShopItemPurchased(item) {
   );
 }
 
+function getLocalDateFromKey(dateKey) {
+  const [year, month, day] = String(dateKey || "").split("-").map(Number);
+  if (!year || !month || !day) return null;
+  return new Date(year, month - 1, day);
+}
+
+function addLocalDays(dateKey, days) {
+  const date = getLocalDateFromKey(dateKey);
+  if (!date) return getLocalDateKey();
+  date.setDate(date.getDate() + Number(days || 0));
+  return formatLocalDateKey(date);
+}
+
+function compareLocalDateKeys(a, b) {
+  const dateA = getLocalDateFromKey(a);
+  const dateB = getLocalDateFromKey(b);
+  if (!dateA || !dateB) return 0;
+  return dateA.getTime() - dateB.getTime();
+}
+
+function formatLocalDateKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function getMonthlySubscriptionState(itemId) {
+  const state = playerProgress?.monthlySubscriptions?.[itemId];
+  return state && typeof state === "object" ? state : null;
+}
+
+function getMonthlyRemainingDays(itemId) {
+  const state = getMonthlySubscriptionState(itemId);
+  if (!state?.endDate) return 0;
+  const today = getLocalDateFromKey(getLocalDateKey());
+  const endDate = getLocalDateFromKey(state.endDate);
+  if (!today || !endDate || endDate < today) return 0;
+  return Math.floor((endDate.getTime() - today.getTime()) / MS_PER_DAY) + 1;
+}
+
+function activateMonthlySubscription(itemId, rule) {
+  if (!playerProgress || !rule?.monthly) return null;
+
+  playerProgress.monthlySubscriptions = playerProgress.monthlySubscriptions || {};
+  const today = getLocalDateKey();
+  const current = getMonthlySubscriptionState(itemId);
+  const startsAfterCurrent = current?.endDate && compareLocalDateKeys(current.endDate, today) >= 0;
+  const startDate = startsAfterCurrent ? addLocalDays(current.endDate, 1) : today;
+  const endDate = addLocalDays(startDate, Math.max(1, Number(rule.durationDays) || 30) - 1);
+
+  playerProgress.monthlySubscriptions[itemId] = {
+    id: itemId,
+    startDate: current?.startDate || today,
+    endDate,
+    lastMailDate: current?.lastMailDate || "",
+  };
+
+  createMonthlySubscriptionMails(itemId, rule);
+  saveProgress();
+  return playerProgress.monthlySubscriptions[itemId];
+}
+
+function createMonthlySubscriptionMails(itemId, rule = SHOP_PURCHASE_RULES[itemId]) {
+  if (!playerProgress || !rule?.monthly) return 0;
+  const state = getMonthlySubscriptionState(itemId);
+  if (!state?.endDate) return 0;
+
+  playerProgress.mailbox = Array.isArray(playerProgress.mailbox) ? playerProgress.mailbox : [];
+
+  const today = getLocalDateKey();
+  let cursor = state.lastMailDate ? addLocalDays(state.lastMailDate, 1) : (state.startDate || today);
+  const finalDate = compareLocalDateKeys(state.endDate, today) < 0 ? state.endDate : today;
+  let createdCount = 0;
+
+  while (compareLocalDateKeys(cursor, finalDate) <= 0) {
+    const mailId = `${itemId}-${cursor}`;
+    const alreadyExists = playerProgress.mailbox.some((mail) => mail?.id === mailId);
+    if (!alreadyExists) {
+      playerProgress.mailbox.push({
+        id: mailId,
+        type: "monthly",
+        sourceId: itemId,
+        title: rule.mailTitle || "월정액 일일 보상",
+        body: rule.mailBody || "월정액 기간 보상이 도착했습니다.",
+        image: rule.mailImage || "assets/icons/monthly_1.png",
+        createdDate: cursor,
+        rewards: { ...(rule.dailyRewards || {}) },
+        claimed: false,
+      });
+      createdCount += 1;
+    }
+    state.lastMailDate = cursor;
+    cursor = addLocalDays(cursor, 1);
+  }
+
+  if (createdCount > 0) saveProgress();
+  return createdCount;
+}
+
+function createDueMonthlySubscriptionMails() {
+  if (!playerProgress?.monthlySubscriptions) return 0;
+  return Object.keys(playerProgress.monthlySubscriptions).reduce((total, itemId) => {
+    return total + createMonthlySubscriptionMails(itemId, SHOP_PURCHASE_RULES[itemId]);
+  }, 0);
+}
+
 function renderGrowthCardContent(card, item) {
   const image = document.createElement("img");
   image.className = "shop-growth-image";
@@ -884,6 +1010,11 @@ function renderMonthlyContractCardContent(card, item) {
   duration.className = "shop-monthly-duration";
   duration.textContent = item.duration || "30일";
 
+  const remainingDays = getMonthlyRemainingDays(item.purchaseRuleId || item.id);
+  const status = document.createElement("span");
+  status.className = `shop-monthly-status${remainingDays > 0 ? " is-active" : ""}`;
+  status.textContent = remainingDays > 0 ? `\ub0a8\uc740 \uae30\uac04 ${remainingDays}\uc77c` : "\ubbf8\uad6c\ub9e4";
+
   const sections = document.createElement("span");
   sections.className = "shop-monthly-sections";
 
@@ -928,7 +1059,7 @@ function renderMonthlyContractCardContent(card, item) {
   price.className = "shop-package-price";
   price.textContent = item.price;
 
-  card.append(image, title, duration, sections, price);
+  card.append(image, title, duration, status, sections, price);
   if (item.badge) {
     const badge = document.createElement("span");
     badge.className = `shop-recommend-badge is-${item.badge.toLowerCase()}`;
@@ -1065,6 +1196,9 @@ function executeCurrentShopPurchase() {
   if (rule.daily) {
     shopSessionDailyPurchases[selectedShopItem.id] = today;
   }
+  if (rule.monthly) {
+    activateMonthlySubscription(ruleId, rule);
+  }
   if (shouldGrantFirstPurchaseBonus && rule.firstPurchaseEntitlement) {
     shopSessionFirstPurchaseBonuses[rule.firstPurchaseEntitlement] = true;
   }
@@ -1125,4 +1259,6 @@ window.ShopAPI = {
   updateShopWallet,
   getSessionBalance: getShopSessionBalance,
   spendSessionCurrency: spendShopSessionCurrency,
+  createDueMonthlySubscriptionMails,
+  getMonthlyRemainingDays,
 };

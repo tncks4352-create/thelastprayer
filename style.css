@@ -9248,6 +9248,32 @@ body:not(.game-started) .game-wrap {
   pointer-events: none;
 }
 
+.shop-monthly-status {
+  position: absolute;
+  z-index: 4;
+  top: 28px;
+  left: 50%;
+  min-width: 88px;
+  padding: 4px 10px;
+  color: #d9c9a9;
+  font-size: 12px;
+  font-weight: 1000;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  background: rgba(28, 24, 18, 0.78);
+  border: 1px solid rgba(255, 224, 150, 0.42);
+  border-radius: 6px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.shop-monthly-status.is-active {
+  color: #b9ffd9;
+  background: rgba(19, 66, 48, 0.82);
+  border-color: rgba(98, 224, 168, 0.72);
+}
+
 .shop-monthly-sections {
   position: absolute;
   z-index: 2;
