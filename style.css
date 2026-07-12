@@ -1844,6 +1844,39 @@ body.game-started:not(.in-lobby):not(.in-stage-select):not(.in-shop):not(.in-rec
   right: 0;
 }
 
+.battle-action-icon-slot::after {
+  position: absolute;
+  right: -4px;
+  bottom: -7px;
+  z-index: 4;
+  min-width: 34px;
+  padding: 3px 7px 4px;
+  border: 1px solid rgba(255, 235, 172, 0.76);
+  border-radius: 6px;
+  background:
+    linear-gradient(180deg, rgba(42, 34, 25, 0.95), rgba(12, 11, 14, 0.95));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 2px 5px rgba(0, 0, 0, 0.46);
+  color: #fff0b8;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0;
+  text-align: center;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.72);
+  pointer-events: none;
+}
+
+.battle-action-icon-basic::after {
+  content: "SPACE";
+  min-width: 48px;
+}
+
+.battle-action-icon-skill::after {
+  content: "R";
+}
+
 .battle-action-icon-slot img {
   display: block;
   width: 100%;
@@ -2078,6 +2111,37 @@ body.game-started:not(.in-lobby):not(.in-stage-select):not(.in-shop):not(.in-rec
     inset 0 0 0 2px rgba(226, 165, 72, 0.42),
     inset 0 8px 12px rgba(0, 0, 0, 0.42),
     0 2px 0 rgba(255, 216, 123, 0.18);
+}
+
+.movement-joystick-key {
+  position: absolute;
+  bottom: -8px;
+  z-index: 5;
+  min-width: 28px;
+  padding: 3px 8px 4px;
+  border: 1px solid rgba(255, 235, 172, 0.76);
+  border-radius: 6px;
+  background:
+    linear-gradient(180deg, rgba(42, 34, 25, 0.95), rgba(12, 11, 14, 0.95));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 2px 5px rgba(0, 0, 0, 0.46);
+  color: #fff0b8;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0;
+  text-align: center;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.72);
+  pointer-events: none;
+}
+
+.movement-joystick-key-left {
+  left: 32px;
+}
+
+.movement-joystick-key-right {
+  right: 29px;
 }
 
 .movement-joystick:focus-visible {

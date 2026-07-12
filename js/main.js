@@ -24,6 +24,19 @@ function updateKeyboardMoveInput() {
   updateHeroMoveInput();
 }
 
+function isHeroMoveKey(code) {
+  return code === "ArrowLeft" || code === "ArrowRight" || code === "KeyA" || code === "KeyD";
+}
+
+function resetKeyboardMoveInput() {
+  keys.ArrowLeft = false;
+  keys.ArrowRight = false;
+  keys.KeyA = false;
+  keys.KeyD = false;
+  keyboardMoveInput = 0;
+  updateHeroMoveInput();
+}
+
 function startGame(stageNumber = selectedStage) {
   selectedStage = Number(stageNumber) || 1;
   if (!isStageUnlocked(selectedStage)) {
@@ -193,7 +206,7 @@ window.addEventListener("keydown", (event) => {
     return;
   }
 
-  if (event.code === "ArrowLeft" || event.code === "ArrowRight" || event.code === "KeyA" || event.code === "KeyD") {
+  if (isHeroMoveKey(event.code)) {
     keys[event.code] = true;
     updateKeyboardMoveInput();
     event.preventDefault();
@@ -234,11 +247,16 @@ window.addEventListener("keydown", (event) => {
 
 window.addEventListener("keyup", (event) => {
   if (event.code === "Space") keys.Space = false;
-  if (event.code === "ArrowLeft" || event.code === "ArrowRight" || event.code === "KeyA" || event.code === "KeyD") {
+  if (isHeroMoveKey(event.code)) {
     keys[event.code] = false;
     updateKeyboardMoveInput();
     event.preventDefault();
   }
+});
+
+window.addEventListener("blur", resetKeyboardMoveInput);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) resetKeyboardMoveInput();
 });
 
 window.addEventListener("resize", updateBattleViewportScale);
