@@ -438,9 +438,10 @@ function bindMovementJoystick(joystick) {
   let activePointerId = null;
 
   const setJoystickInput = (amount) => {
-    heroMoveInput = Math.max(-1, Math.min(1, Number(amount) || 0));
-    joystick.classList.toggle("is-left", heroMoveInput < 0);
-    joystick.classList.toggle("is-right", heroMoveInput > 0);
+    joystickMoveInput = Math.max(-1, Math.min(1, Number(amount) || 0));
+    updateHeroMoveInput();
+    joystick.classList.toggle("is-left", joystickMoveInput < 0);
+    joystick.classList.toggle("is-right", joystickMoveInput > 0);
   };
 
   const resetJoystick = () => {

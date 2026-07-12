@@ -4,6 +4,8 @@ function resetGame() {
   if (animationId) cancelAnimationFrame(animationId);
   keys = {};
   heroMoveInput = 0;
+  joystickMoveInput = 0;
+  keyboardMoveInput = 0;
   gameState = createInitialState();
   lastTime = performance.now();
   updateHud();
@@ -11,6 +13,16 @@ function resetGame() {
   animationId = requestAnimationFrame(gameLoop);
 }
 
+function updateHeroMoveInput() {
+  heroMoveInput = keyboardMoveInput !== 0 ? keyboardMoveInput : joystickMoveInput;
+}
+
+function updateKeyboardMoveInput() {
+  const left = keys.ArrowLeft || keys.KeyA;
+  const right = keys.ArrowRight || keys.KeyD;
+  keyboardMoveInput = left === right ? 0 : left ? -1 : 1;
+  updateHeroMoveInput();
+}
 
 function startGame(stageNumber = selectedStage) {
   selectedStage = Number(stageNumber) || 1;
@@ -181,6 +193,11 @@ window.addEventListener("keydown", (event) => {
     return;
   }
 
+  if (event.code === "ArrowLeft" || event.code === "ArrowRight" || event.code === "KeyA" || event.code === "KeyD") {
+    keys[event.code] = true;
+    updateKeyboardMoveInput();
+    event.preventDefault();
+  }
   if (event.code === "Space") {
     keys.Space = true;
     event.preventDefault();
@@ -210,6 +227,11 @@ window.addEventListener("keydown", (event) => {
 
 window.addEventListener("keyup", (event) => {
   if (event.code === "Space") keys.Space = false;
+  if (event.code === "ArrowLeft" || event.code === "ArrowRight" || event.code === "KeyA" || event.code === "KeyD") {
+    keys[event.code] = false;
+    updateKeyboardMoveInput();
+    event.preventDefault();
+  }
 });
 
 window.addEventListener("resize", updateBattleViewportScale);
