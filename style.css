@@ -1837,11 +1837,11 @@ body.game-started:not(.in-lobby):not(.in-stage-select):not(.in-shop):not(.in-rec
 }
 
 .battle-action-icon-basic {
-  right: 0;
+  right: 110px;
 }
 
 .battle-action-icon-skill {
-  right: 110px;
+  right: 0;
 }
 
 .battle-action-icon-slot img {
@@ -2493,11 +2493,11 @@ body.game-started:not(.in-lobby):not(.in-stage-select):not(.in-shop):not(.in-rec
   }
 
   .battle-action-icon-skill {
-    right: 110px;
+    right: 0;
   }
 
   .battle-action-icon-basic {
-    right: 0;
+    right: 110px;
   }
 
   .battle-unit-slot-guard {

@@ -701,12 +701,12 @@ function updateButtons() {
       ? poseidonEffectActive
         ? "Poseidon skill is casting"
         : zeusManaReady
-          ? "Cast Poseidon skill"
+          ? "Cast Poseidon skill (R)"
           : `Mana ${zeusMana}/${ZEUS_MANA_COST}`
       : zeusEffectActive
       ? "Zeus skill is casting"
       : zeusManaReady
-        ? "Cast Zeus skill"
+        ? "Cast Zeus skill (R)"
         : `Mana ${zeusMana}/${ZEUS_MANA_COST}`;
   }
   if (startBtn) {

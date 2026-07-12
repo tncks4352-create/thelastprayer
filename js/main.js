@@ -71,7 +71,7 @@ function gameLoop(now) {
 }
 
 window.addEventListener("keydown", (event) => {
-  const playableKeys = ["Space"];
+  const playableKeys = ["Space", "KeyR"];
   if (playableKeys.includes(event.code)) event.preventDefault();
 
   if (isTitleVisible()) {
@@ -202,6 +202,13 @@ window.addEventListener("keydown", (event) => {
     keys.Space = true;
     event.preventDefault();
     heroAttack();
+  }
+  if (event.code === "KeyR") {
+    event.preventDefault();
+    if (!event.repeat) {
+      castHeroSkill();
+      updateButtons();
+    }
   }
   if (event.code === "Digit1") {
     event.preventDefault();
